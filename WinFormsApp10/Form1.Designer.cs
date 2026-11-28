@@ -277,7 +277,6 @@ namespace WinFormsApp10
             panelContent.Padding = new Padding(8);
             panelContent.Size = new Size(838, 570);
             panelContent.TabIndex = 0;
-            panelContent.Paint += panelContent_Paint;
             // 
             // panelStatusBar
             // 
@@ -325,7 +324,6 @@ namespace WinFormsApp10
             Name = "Form1";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "TaskBoard — Менеджер завдань";
-            Load += Form1_Load;
             panelHeader.ResumeLayout(false);
             panelHdrRight.ResumeLayout(false);
             panelHdrRight.PerformLayout();

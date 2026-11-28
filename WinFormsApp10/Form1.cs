@@ -46,9 +46,11 @@ namespace WinFormsApp10
         {
             InitializeComponent();
 
-            // Таймер для годинника в шапці
-            var clock = new System.Windows.Forms.Timer { Interval = 1000 };
-            clock.Tick += (_, _) => lblClock.Text = DateTime.Now.ToString("HH:mm:ss");
+            // Таймер для годинника і дати в шапці
+            UpdateClock();
+            components ??= new System.ComponentModel.Container();
+            var clock = new System.Windows.Forms.Timer(components) { Interval = 1000 };
+            clock.Tick += (_, _) => UpdateClock();
             clock.Start();
 
             // Початкова сторінка
@@ -71,6 +73,27 @@ namespace WinFormsApp10
             _activeNavButton = btn;
             btn.BackColor = ClrNavActive;
             btn.ForeColor = ClrText;
+        }
+
+        private static readonly CultureInfo UkCulture = CultureInfo.GetCultureInfo("uk-UA");
+
+        /// <summary>Оновлює годинник і дату в шапці (дата раніше була статичною).</summary>
+        private void UpdateClock()
+        {
+            var now = DateTime.Now;
+            lblClock.Text = now.ToString("HH:mm:ss");
+            lblDate.Text = now.ToString("dd MMMM yyyy", UkCulture);
+            PanelHdrRight_Resize(panelHdrRight, EventArgs.Empty);
+        }
+
+        // ─── Підрахунок завдань за статусом (для головної та статистики) ─────────
+        private int CountByStatus(string status) => _tasks.Count(t => t.Status == status);
+
+        private string CountWithPercent(string status)
+        {
+            int n = CountByStatus(status);
+            int pct = _tasks.Count == 0 ? 0 : (int)Math.Round(100.0 * n / _tasks.Count);
+            return $"{n}  ({pct} %)";
         }
 
         // Обробники кліків на навігаційні кнопки
@@ -105,13 +128,13 @@ namespace WinFormsApp10
             AddLabel("Головна панель", ClrText, new Font("Segoe UI", 18, FontStyle.Bold), new Point(20, 20));
             AddLabel("Ласкаво просимо! Ось ваш поточний огляд.", ClrSubText, new Font("Segoe UI", 10), new Point(20, 55));
 
-            // ── Статистичні картки ──
+            // ── Статистичні картки (рахуються з реального списку завдань) ──
             var cards = new (string Title, string Value, Color Accent)[]
             {
-                ("📋  Всього завдань",  "12", ClrBlue),
-                ("✅  Виконано",        "8",  ClrGreen),
-                ("⏳  В процесі",       "3",  ClrOrange),
-                ("❌  Просрочено",      "1",  ClrRed),
+                ("📋  Всього завдань",  _tasks.Count.ToString(),                ClrBlue),
+                ("✅  Виконано",        CountByStatus("Виконано").ToString(),   ClrGreen),
+                ("⏳  В процесі",       CountByStatus("В процесі").ToString(),  ClrOrange),
+                ("❌  Просрочено",      CountByStatus("Просрочено").ToString(), ClrRed),
             };
 
             int cx = 20, cy = 95, cw = 160, ch = 95, gap = 14;
@@ -268,9 +291,15 @@ namespace WinFormsApp10
         private void AttachRowClick(Panel row, TaskItem task)
         {
             void OnClick(object? s, EventArgs e) => SelectTask(task, row);
+            // Подвійний клік по рядку одразу відкриває редагування.
+            void OnDoubleClick(object? s, EventArgs e) { SelectTask(task, row); BeginInvoke(() => OnEditTask(s, e)); }
             row.Click += OnClick;
+            row.DoubleClick += OnDoubleClick;
             foreach (Control c in row.Controls)
+            {
                 c.Click += OnClick;
+                c.DoubleClick += OnDoubleClick;
+            }
         }
 
         private void SelectTask(TaskItem task, Panel row)
@@ -392,10 +421,10 @@ namespace WinFormsApp10
 
             var rows = new (string Key, string Val, Color Color)[]
             {
-                ("Всього завдань",            "12",         ClrText),
-                ("Виконано",                  "8  (67 %)",  ClrGreen),
-                ("В процесі",                 "3  (25 %)",  ClrBlue),
-                ("Просрочено",                "1  (8 %)",   ClrRed),
+                ("Всього завдань",            _tasks.Count.ToString(),        ClrText),
+                ("Виконано",                  CountWithPercent("Виконано"),   ClrGreen),
+                ("В процесі",                 CountWithPercent("В процесі"),  ClrBlue),
+                ("Просрочено",                CountWithPercent("Просрочено"), ClrRed),
                 ("Середній час виконання",    "3.2 дні",    ClrOrange),
                 ("Найпродуктивніший день",    "Середа",     ClrPurple),
             };
@@ -489,10 +518,12 @@ namespace WinFormsApp10
         /// <summary>Очищає контентну панель перед відображенням нової сторінки.</summary>
         private void ClearContent()
         {
-            // Звільняємо ресурси дочірніх контролів перед очищенням
-            foreach (Control c in panelContent.Controls)
-                c.Dispose();
+            // Dispose() прибирає контрол із колекції батька, тому перебираємо копію:
+            // інакше foreach по живій колекції пропускав кожен другий елемент.
+            var old = panelContent.Controls.Cast<Control>().ToArray();
             panelContent.Controls.Clear();
+            foreach (var c in old)
+                c.Dispose();
         }
 
         /// <summary>Додає Label до контентної панелі.</summary>
@@ -515,7 +546,7 @@ namespace WinFormsApp10
             parent.Controls.Add(new Label
             {
                 Text = text,
-                ForeColor = Color.FromArgb(148, 163, 184),
+                ForeColor = ClrSubText,
                 Font = new Font("Segoe UI", 8F, FontStyle.Bold),
                 Location = new Point(x, 8),
                 Size = new Size(width, 18),
@@ -620,15 +651,5 @@ namespace WinFormsApp10
                 AutoSize = true,
                 Checked = isChecked,
             };
-
-        private void Form1_Load(object sender, EventArgs e)
-        {
-
-        }
-
-        private void panelContent_Paint(object sender, PaintEventArgs e)
-        {
-
-        }
     }
 }
