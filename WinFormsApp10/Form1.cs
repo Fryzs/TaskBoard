@@ -1,4 +1,4 @@
-// Form1.cs — Головна логіка форми (TaskBoard Dashboard)
+﻿// Form1.cs — Головна логіка форми (TaskBoard Dashboard)
 // Відповідає за обробку подій, навігацію та динамічне наповнення контентної зони.
 
 using System.Drawing;
@@ -45,6 +45,7 @@ namespace WinFormsApp10
         public Form1()
         {
             InitializeComponent();
+            ApplyDarkTheme();
 
             // Таймер для годинника і дати в шапці
             UpdateClock();
@@ -73,6 +74,30 @@ namespace WinFormsApp10
             _activeNavButton = btn;
             btn.BackColor = ClrNavActive;
             btn.ForeColor = ClrText;
+        }
+
+        /// <summary>
+        /// Темна тема для шапки, сайдбару і статус-бару. У дизайнері вони були сірими,
+        /// а неактивні кнопки навігації після перемикання ставали темними (ClrSurface),
+        /// тож сайдбар виглядав плямистим.
+        /// </summary>
+        private void ApplyDarkTheme()
+        {
+            BackColor = ClrBackground;
+            foreach (var panel in new Control[] { panelHeader, panelSidebar, panelStatusBar })
+                panel.BackColor = ClrSurface;
+
+            foreach (var label in new[] { lblAppIcon, lblAppTitle, lblClock })
+                label.ForeColor = ClrText;
+            foreach (var label in new[] { lblDate, lblNavTitle, lblStatus, lblUserInfo })
+                label.ForeColor = ClrSubText;
+
+            foreach (var btn in new[] { btnNavHome, btnNavTasks, btnNavStats, btnNavSettings })
+            {
+                btn.BackColor = ClrSurface;
+                btn.ForeColor = ClrSubText;
+                btn.FlatAppearance.MouseOverBackColor = ClrNavHover;
+            }
         }
 
         private static readonly CultureInfo UkCulture = CultureInfo.GetCultureInfo("uk-UA");
